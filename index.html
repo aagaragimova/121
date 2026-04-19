@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Rabbit Quiz Game</title>
+
+<style>
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #transparent;
+}
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 500px;
+  overflow: hidden;
+}
+
+#player {
+  position: absolute;
+  bottom: -10px;
+  width: 160px;
+  height: 160px;
+  background: url("https://i.ibb.co/Dfzp69tz/25.png") no-repeat center/contain;
+}
+
+.falling {
+  position: absolute;
+  top: -120px;
+  width: 120px;
+  height: 120px;
+  background: url("https://i.ibb.co/B5XR56mX/26.png") no-repeat center/contain;
+}
+
+#score {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  color: white;
+  font-size: 20px;
+}
+
+#quizBox {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  display: none;
+  text-align: center;
+  z-index: 500;
+}
+
+.answerBtn {
+  margin: 10px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 16px;
+  background: #7CFC00;
+  font-weight: bold;
+}
+
+#restartBox {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  padding: 30px;
+  border-radius: 20px;
+  display: none;
+  z-index: 600;
+}
+
+#restartBtn {
+  margin-top: 15px;
+  padding: 15px 30px;
+  font-size: 22px;
+  background: #7CFC00;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.controls {
+  position: fixed;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+}
+
+.controls button {
+  width: 120px;
+  height: 120px;
+  border: none;
+  background: transparent;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="game">
+  <div id="player"></div>
+</div>
+
+<div id="score">Score: 0 / 10</div>
+
+<div id="quizBox">
+  <div id="questionText"></div>
+  <button class="answerBtn" id="ans1"></button>
+  <button class="answerBtn" id="ans2"></button>
+</div>
+
+<div id="restartBox">
+  <h2>🎉 Good job! 🎉</h2>
+  <button id="restartBtn">Start again</button>
+</div>
+
+<div class="controls">
+  <button id="leftBtn" style="background-image:url('https://i.ibb.co/Fbmm73MG/14.png')"></button>
+  <button id="rightBtn" style="background-image:url('https://i.ibb.co/9H44kgfq/15.png')"></button>
+</div>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreEl = document.getElementById("score");
+
+const quizBox = document.getElementById("quizBox");
+const questionText = document.getElementById("questionText");
+const ans1 = document.getElementById("ans1");
+const ans2 = document.getElementById("ans2");
+
+const restartBox = document.getElementById("restartBox");
+const restartBtn = document.getElementById("restartBtn");
+
+const leftBtn = document.getElementById("leftBtn");
+const rightBtn = document.getElementById("rightBtn");
+
+let score = 0;
+const targetScore = 10;
+
+let playerX = 200;
+let moveLeft = false;
+let moveRight = false;
+
+let paused = false;
+let gameOver = false;
+let fallingInterval;
+
+const allQuestions = [
+  { sentence: "She ___ to school every day", correct: "goes", wrong: "go" },
+  { sentence: "He ___ TV in the evening", correct: "watches", wrong: "watch" }
+];
+
+let questions = [];
+
+function resetQuestions() {
+  questions = [...allQuestions];
+}
+
+function getQuestion() {
+  if (questions.length === 0) return null; // больше нет вопросов
+  const i = Math.floor(Math.random() * questions.length);
+  return questions.splice(i, 1)[0];
+}
+
+let currentCorrect = "";
+
+function updateScore() {
+  scoreEl.textContent = `Score: ${score} / ${targetScore}`;
+}
+
+function pauseGame() {
+  paused = true;
+  clearInterval(fallingInterval);
+}
+
+function resumeGame() {
+  paused = false;
+  fallingInterval = setInterval(createFalling, 1500);
+}
+
+function showQuestion(q) {
+  if (!q) return; // защита
+
+  pauseGame();
+  quizBox.style.display = "block";
+  questionText.textContent = q.sentence;
+
+  ans1.textContent = q.correct;
+  ans2.textContent = q.wrong;
+
+  currentCorrect = q.correct;
+}
+
+function checkAnswer(ans) {
+  quizBox.style.display = "none";
+
+  if (ans === currentCorrect) score++;
+  else score--;
+
+  updateScore();
+
+  // если вопросы закончились — конец игры
+  if (questions.length === 0) {
+    gameOver = true;
+    return;
+  }
+
+  resumeGame();
+}
+
+ans1.onclick = () => checkAnswer(ans1.textContent);
+ans2.onclick = () => checkAnswer(ans2.textContent);
+
+function createFalling() {
+  if (paused || gameOver) return;
+
+  const el = document.createElement("div");
+  el.className = "falling";
+  el.style.left = Math.random() * (game.offsetWidth - 120) + "px";
+  game.appendChild(el);
+
+  let y = -120;
+
+  const fall = setInterval(() => {
+    if (paused) return;
+
+    y += 3;
+    el.style.top = y + "px";
+
+    const f = el.getBoundingClientRect();
+    const p = player.getBoundingClientRect();
+
+    if (f.bottom > p.top && f.left < p.right && f.right > p.left) {
+      showQuestion(getQuestion());
+      clearInterval(fall);
+      el.remove();
+    }
+
+    if (y > game.offsetHeight) {
+      clearInterval(fall);
+      el.remove();
+    }
+  }, 20);
+}
+
+leftBtn.onmousedown = () => moveLeft = true;
+leftBtn.onmouseup = () => moveLeft = false;
+rightBtn.onmousedown = () => moveRight = true;
+rightBtn.onmouseup = () => moveRight = false;
+
+function loop() {
+  if (moveLeft) playerX -= 6;
+  if (moveRight) playerX += 6;
+
+  playerX = Math.max(0, Math.min(game.offsetWidth - player.offsetWidth, playerX));
+  player.style.left = playerX + "px";
+
+  requestAnimationFrame(loop);
+}
+
+player.style.left = playerX + "px";
+
+resetQuestions();
+fallingInterval = setInterval(createFalling, 1500);
+updateScore();
+loop();
+</script>
+
+</body>
+</html>
